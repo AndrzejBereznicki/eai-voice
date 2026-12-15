@@ -171,6 +171,44 @@ function IssueToolbarButton({ host, ...props }) {
   const button = /* @__PURE__ */ jsx("button", { type: "button", ...props, className: `eai-voice-btn${host ? " in-header" : ""}` });
   return host ? createPortal(button, host) : button;
 }
+var roleOwners = /* @__PURE__ */ new Map();
+var roleWaiters = /* @__PURE__ */ new Map();
+function claimRole(role, token) {
+  const current = roleOwners.get(role);
+  if (current === void 0 || current === token) {
+    roleOwners.set(role, token);
+    return true;
+  }
+  return false;
+}
+function releaseRole(role, token) {
+  if (roleOwners.get(role) !== token) return;
+  roleOwners.delete(role);
+  const waiters = roleWaiters.get(role);
+  if (waiters) for (const wake of waiters) wake();
+}
+function useSingleMount(role) {
+  const tokenRef = useRef();
+  if (!tokenRef.current) tokenRef.current = {};
+  const [owns, setOwns] = useState(() => claimRole(role, tokenRef.current));
+  useEffect(() => {
+    if (owns) return;
+    const token = tokenRef.current;
+    const wake = () => {
+      if (claimRole(role, token)) setOwns(true);
+    };
+    const waiters = roleWaiters.get(role) ?? /* @__PURE__ */ new Set();
+    roleWaiters.set(role, waiters);
+    waiters.add(wake);
+    wake();
+    return () => waiters.delete(wake);
+  }, [owns, role]);
+  useEffect(() => {
+    const token = tokenRef.current;
+    return () => releaseRole(role, token);
+  }, [role]);
+  return owns;
+}
 function DictationModal({
   title,
   placeholder,
@@ -274,6 +312,8 @@ function VoiceCommentButton({ context }) {
   const addComment = usePluginAction("add-comment");
   const toast = usePluginToast();
   const host = useMobileHeaderHost();
+  const owns = useSingleMount(`voice-comment:${context.entityId}`);
+  if (!owns) return null;
   return /* @__PURE__ */ jsxs(Fragment, { children: [
     /* @__PURE__ */ jsx("style", { children: CSS }),
     /* @__PURE__ */ jsx(IssueToolbarButton, { host, onClick: () => setOpen(true), title: "Dyktuj komentarz", "aria-label": "Dyktuj komentarz", children: "\u{1F3A4}" }),
@@ -301,19 +341,20 @@ function VoiceReadLastCommentButton({ context }) {
   const { data: settingsData } = usePluginData("settings", { companyId: context.companyId });
   const settings = settingsData ?? DEFAULT_SETTINGS;
   const lastAnnouncedIdRef = useRef(void 0);
+  const owns = useSingleMount(`voice-read-last-comment:${context.entityId}`);
   useEffect(() => {
     const interval = setInterval(() => refresh(), POLL_MS);
     return () => clearInterval(interval);
   }, []);
   useEffect(() => {
-    if (!data) return;
+    if (!data || !owns) return;
     const isFirstObservation = lastAnnouncedIdRef.current === void 0;
     const isNewComment = data.id !== lastAnnouncedIdRef.current;
     lastAnnouncedIdRef.current = data.id;
     if (isFirstObservation || !isNewComment) return;
     if (!settingsData?.autoRead || data.authorType !== "agent") return;
     speakText(data.body, settings);
-  }, [data, settingsData]);
+  }, [data, settingsData, owns]);
   const host = useMobileHeaderHost();
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
@@ -326,6 +367,7 @@ function VoiceReadLastCommentButton({ context }) {
     if (data && speakText(data.body, settings, () => setSpeaking(false))) setSpeaking(true);
   }
   const label = speaking ? "Zatrzymaj czytanie" : "Przeczytaj ostatni komentarz";
+  if (!owns) return null;
   return /* @__PURE__ */ jsxs(Fragment, { children: [
     /* @__PURE__ */ jsx("style", { children: CSS }),
     /* @__PURE__ */ jsx(IssueToolbarButton, { host, onClick: toggleSpeaking, disabled: !data, title: label, "aria-label": label, children: speaking ? "\u23F9" : "\u{1F50A}" })
@@ -335,7 +377,7 @@ function VoiceSidebarLink(_props) {
   const nav = useHostNavigation();
   return /* @__PURE__ */ jsxs("a", { ...nav.linkProps("/voice"), className: SIDEBAR_LINK_CLASS, children: [
     /* @__PURE__ */ jsx(MicIcon, {}),
-    /* @__PURE__ */ jsx("span", { children: "G\u0142os" })
+    /* @__PURE__ */ jsx("span", { children: "6. G\u0142os" })
   ] });
 }
 function VoiceSettingsPage({ context }) {

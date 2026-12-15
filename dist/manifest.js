@@ -3,7 +3,7 @@ var manifest = {
   id: "eai-voice",
   apiVersion: 1,
   version: "0.1.0",
-  displayName: "G\u0142os",
+  displayName: "6. G\u0142os",
   description: "Dyktowanie zada\u0144 i komentarzy po polsku oraz czytanie ostatniego komentarza na g\u0142os (Web Speech API, bez zewn\u0119trznych kluczy).",
   author: "EkspertAI",
   categories: ["ui"],
@@ -28,7 +28,7 @@ var manifest = {
       { type: "toolbarButton", id: "voice-comment", displayName: "Dyktuj komentarz", exportName: "VoiceCommentButton", entityTypes: ["issue"] },
       { type: "toolbarButton", id: "voice-read-last-comment", displayName: "Przeczytaj ostatni komentarz", exportName: "VoiceReadLastCommentButton", entityTypes: ["issue"] },
       { type: "page", id: "voice-settings", displayName: "G\u0142os", exportName: "VoiceSettingsPage", routePath: "voice" },
-      { type: "sidebar", id: "voice-sidebar-link", displayName: "G\u0142os", exportName: "VoiceSidebarLink" }
+      { type: "sidebar", id: "voice-sidebar-link", displayName: "6. G\u0142os", order: 6, exportName: "VoiceSidebarLink" }
     ]
   }
 };
