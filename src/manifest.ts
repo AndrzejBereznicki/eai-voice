@@ -1,17 +1,14 @@
 const manifest = {
   id: "eai-voice",
   apiVersion: 1,
-  version: "0.1.0",
-  displayName: "Głos",
-  description: "Dyktowanie zadań i komentarzy po polsku oraz czytanie ostatniego komentarza na głos (Web Speech API, bez zewnętrznych kluczy).",
+  version: "0.2.0",
+  displayName: "Głos (przeniesiony do 6. Na żywo + Głos, do odinstalowania)",
+  description: "Wycofany (ZHC-1247): dyktowanie i czytanie na głos działają teraz w pluginie eai-live („6. Na żywo + Głos”). Ten plugin nie pokazuje już nic w UI; Board może go odinstalować.",
   author: "EkspertAI",
   categories: ["ui"],
   capabilities: [
     "plugin.state.read",
     "plugin.state.write",
-    "ui.page.register",
-    "ui.sidebar.register",
-    "ui.action.register",
     "issues.create",
     "issue.comments.read",
     "issue.comments.create",
@@ -19,17 +16,9 @@ const manifest = {
   ],
   entrypoints: {
     worker: "./dist/worker.js",
-    ui: "./dist/ui",
   },
-  ui: {
-    slots: [
-      { type: "globalToolbarButton", id: "voice-new-task", displayName: "Nowe zadanie głosem", exportName: "VoiceNewTaskButton" },
-      { type: "toolbarButton", id: "voice-comment", displayName: "Dyktuj komentarz", exportName: "VoiceCommentButton", entityTypes: ["issue"] },
-      { type: "toolbarButton", id: "voice-read-last-comment", displayName: "Przeczytaj ostatni komentarz", exportName: "VoiceReadLastCommentButton", entityTypes: ["issue"] },
-      { type: "page", id: "voice-settings", displayName: "Głos", exportName: "VoiceSettingsPage", routePath: "voice" },
-      { type: "sidebar", id: "voice-sidebar-link", displayName: "Głos", exportName: "VoiceSidebarLink" },
-    ],
-  },
+  // ZHC-1247: all UI slots moved to eai-live ("6. Na żywo + Głos"). No `ui` block left (the host
+  // schema needs >= 1 slot when present), so nothing shows twice until Board uninstalls this.
 };
 
 export default manifest;

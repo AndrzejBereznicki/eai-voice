@@ -226,6 +226,56 @@ function IssueToolbarButton({ host, ...props }: { host: HTMLElement | null } & B
   return host ? createPortal(button, host) : button;
 }
 
+// The host can mount a toolbarButton slot's export more than once while a task is loading
+// (e.g. a skeleton header briefly overlapping the loaded one), which otherwise doubles every
+// icon in this file. Only the first mount per role renders; if it unmounts, the next in line
+// takes over. Module-scoped on purpose: the UI bundle loads once and every mounted instance of
+// a given export shares this state, regardless of which React root it lives in.
+const roleOwners = new Map<string, object>();
+const roleWaiters = new Map<string, Set<() => void>>();
+
+function claimRole(role: string, token: object): boolean {
+  const current = roleOwners.get(role);
+  if (current === undefined || current === token) {
+    roleOwners.set(role, token);
+    return true;
+  }
+  return false;
+}
+
+function releaseRole(role: string, token: object) {
+  if (roleOwners.get(role) !== token) return;
+  roleOwners.delete(role);
+  const waiters = roleWaiters.get(role);
+  if (waiters) for (const wake of waiters) wake();
+}
+
+function useSingleMount(role: string): boolean {
+  const tokenRef = useRef<object>();
+  if (!tokenRef.current) tokenRef.current = {};
+  const [owns, setOwns] = useState(() => claimRole(role, tokenRef.current as object));
+
+  useEffect(() => {
+    if (owns) return;
+    const token = tokenRef.current as object;
+    const wake = () => {
+      if (claimRole(role, token)) setOwns(true);
+    };
+    const waiters = roleWaiters.get(role) ?? new Set<() => void>();
+    roleWaiters.set(role, waiters);
+    waiters.add(wake);
+    wake();
+    return () => waiters.delete(wake);
+  }, [owns, role]);
+
+  useEffect(() => {
+    const token = tokenRef.current as object;
+    return () => releaseRole(role, token);
+  }, [role]);
+
+  return owns;
+}
+
 function DictationModal({
   title,
   placeholder,
@@ -345,6 +395,9 @@ export function VoiceCommentButton({ context }: { context: PluginHostContext & {
   const addComment = usePluginAction("add-comment");
   const toast = usePluginToast();
   const host = useMobileHeaderHost();
+  const owns = useSingleMount(`voice-comment:${context.entityId}`);
+
+  if (!owns) return null;
 
   return (
     <>
@@ -389,6 +442,7 @@ export function VoiceReadLastCommentButton({ context }: { context: PluginHostCon
   const { data: settingsData } = usePluginData<VoiceSettings>("settings", { companyId: context.companyId });
   const settings = settingsData ?? DEFAULT_SETTINGS;
   const lastAnnouncedIdRef = useRef<string | null | undefined>(undefined);
+  const owns = useSingleMount(`voice-read-last-comment:${context.entityId}`);
 
   useEffect(() => {
     const interval = setInterval(() => refresh(), POLL_MS);
@@ -396,8 +450,9 @@ export function VoiceReadLastCommentButton({ context }: { context: PluginHostCon
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Gated on `owns` so a duplicate (non-rendering) mount doesn't also speak the comment aloud.
   useEffect(() => {
-    if (!data) return;
+    if (!data || !owns) return;
     const isFirstObservation = lastAnnouncedIdRef.current === undefined;
     const isNewComment = data.id !== lastAnnouncedIdRef.current;
     lastAnnouncedIdRef.current = data.id;
@@ -405,7 +460,7 @@ export function VoiceReadLastCommentButton({ context }: { context: PluginHostCon
     if (!settingsData?.autoRead || data.authorType !== "agent") return;
     speakText(data.body, settings);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, settingsData]);
+  }, [data, settingsData, owns]);
 
   const host = useMobileHeaderHost();
   const [speaking, setSpeaking] = useState(false);
@@ -423,6 +478,8 @@ export function VoiceReadLastCommentButton({ context }: { context: PluginHostCon
 
   const label = speaking ? "Zatrzymaj czytanie" : "Przeczytaj ostatni komentarz";
 
+  if (!owns) return null;
+
   return (
     <>
       <style>{CSS}</style>
@@ -438,7 +495,7 @@ export function VoiceSidebarLink(_props: PluginSidebarProps) {
   return (
     <a {...nav.linkProps("/voice")} className={SIDEBAR_LINK_CLASS}>
       <MicIcon />
-      <span>Głos</span>
+      <span>6. Głos</span>
     </a>
   );
 }
