@@ -1,6 +1,6 @@
 {
   "name": "eai-voice",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Paperclip plugin: dyktowanie zadań/komentarzy i czytanie komentarzy na głos po polsku, Web Speech API",
   "type": "module",

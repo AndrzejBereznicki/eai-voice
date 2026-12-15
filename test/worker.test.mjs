@@ -17,6 +17,12 @@ test("manifest passes the host's install-time schema", () => {
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.error.issues));
 });
 
+// ZHC-1247: everything moved to eai-live ("6. Na żywo + Głos"); until Board uninstalls this
+// plugin it must not render anything, or every mic/speaker icon and sidebar link shows twice.
+test("manifest declares no UI slots (voice lives in eai-live now)", () => {
+  assert.deepEqual(manifest.ui?.slots ?? [], []);
+});
+
 async function setup() {
   const harness = createTestHarness({ manifest });
   // Mirrors production: the host only honors actorUserId attribution for an active human member.

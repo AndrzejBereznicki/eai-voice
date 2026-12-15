@@ -2,35 +2,24 @@
 var manifest = {
   id: "eai-voice",
   apiVersion: 1,
-  version: "0.1.0",
-  displayName: "6. G\u0142os",
-  description: "Dyktowanie zada\u0144 i komentarzy po polsku oraz czytanie ostatniego komentarza na g\u0142os (Web Speech API, bez zewn\u0119trznych kluczy).",
+  version: "0.2.0",
+  displayName: "G\u0142os (przeniesiony do 6. Na \u017Cywo + G\u0142os, do odinstalowania)",
+  description: "Wycofany (ZHC-1247): dyktowanie i czytanie na g\u0142os dzia\u0142aj\u0105 teraz w pluginie eai-live (\u201E6. Na \u017Cywo + G\u0142os\u201D). Ten plugin nie pokazuje ju\u017C nic w UI; Board mo\u017Ce go odinstalowa\u0107.",
   author: "EkspertAI",
   categories: ["ui"],
   capabilities: [
     "plugin.state.read",
     "plugin.state.write",
-    "ui.page.register",
-    "ui.sidebar.register",
-    "ui.action.register",
     "issues.create",
     "issue.comments.read",
     "issue.comments.create",
     "issue.comments.create_human_attributed"
   ],
   entrypoints: {
-    worker: "./dist/worker.js",
-    ui: "./dist/ui"
-  },
-  ui: {
-    slots: [
-      { type: "globalToolbarButton", id: "voice-new-task", displayName: "Nowe zadanie g\u0142osem", exportName: "VoiceNewTaskButton" },
-      { type: "toolbarButton", id: "voice-comment", displayName: "Dyktuj komentarz", exportName: "VoiceCommentButton", entityTypes: ["issue"] },
-      { type: "toolbarButton", id: "voice-read-last-comment", displayName: "Przeczytaj ostatni komentarz", exportName: "VoiceReadLastCommentButton", entityTypes: ["issue"] },
-      { type: "page", id: "voice-settings", displayName: "G\u0142os", exportName: "VoiceSettingsPage", routePath: "voice" },
-      { type: "sidebar", id: "voice-sidebar-link", displayName: "6. G\u0142os", order: 6, exportName: "VoiceSidebarLink" }
-    ]
+    worker: "./dist/worker.js"
   }
+  // ZHC-1247: all UI slots moved to eai-live ("6. Na żywo + Głos"). No `ui` block left (the host
+  // schema needs >= 1 slot when present), so nothing shows twice until Board uninstalls this.
 };
 var manifest_default = manifest;
 export {
